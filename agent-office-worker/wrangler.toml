@@ -1,0 +1,10 @@
+name = "agent-office-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+[vars]
+ENVIRONMENT = "production"
+
+[[kv_namespaces]]
+binding = "LOGS"
+id = "d2a17ddc1e7f4010bfe9ede6c3a9130e"

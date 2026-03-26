@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Room — Escritório Virtual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+/* =========================================================
+   Control Room — Dark Slate / High Clarity
+   Tokens obrigatórios conforme spec
+========================================================= */
+:root {
+  --bg-app: #0e1424;
+  --bg-app-2: #11192c;
+  --bg-stage: #18233d;
+  --bg-stage-soft: #1d2a47;
+  --bg-panel: #1d2942;
+  --bg-panel-2: #22304f;
+  --bg-elevated: #2a395d;
+  --bg-terminal: #233251;
+  --bg-terminal-2: #26375a;
+  --bg-input: #2b3c63;
+  --bg-hover: #31456f;
+  --bg-active: #3a5180;
+  --bg-ghost: rgba(255,255,255,0.04);
+  --border-soft: #31415f;
+  --border-strong: #40537a;
+  --border-accent: #6f83ff;
+  --text-primary: #f4f7ff;
+  --text-secondary: #c2cbe0;
+  --text-muted: #96a3bc;
+  --text-disabled: #6d7992;
+  --accent: #7c8cff;
+  --accent-strong: #6d7cff;
+  --accent-soft: #aab6ff;
+  --accent-surface: rgba(124,140,255,0.16);
+  --success: #22c55e;
+  --success-soft: rgba(34,197,94,0.18);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245,158,11,0.18);
+  --danger: #ef4444;
+  --danger-soft: rgba(239,68,68,0.18);
+  --info: #38bdf8;
+  --info-soft: rgba(56,189,248,0.18);
+  --sector-comercial: #4ade80;
+  --sector-negociacao: #f59e0b;
+  --sector-financeiro: #60a5fa;
+  --sector-risco: #f472b6;
+  --sector-coordenacao: #a78bfa;
+  --shadow-panel: 0 8px 24px rgba(0,0,0,0.18);
+  --shadow-md: 0 10px 30px rgba(0,0,0,0.24);
+  --glow-accent: 0 0 0 1px rgba(124,140,255,0.24),0 0 24px rgba(124,140,255,0.14);
+  --glow-success: 0 0 20px rgba(34,197,94,0.18);
+  --radius: 10px;
+  --radius-md: 14px;
+  --tr: 140ms ease;
+}
+
+/* Reset */
+*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#4e6291 #1a2540}
+*::-webkit-scrollbar{width:8px}
+*::-webkit-scrollbar-track{background:#1a2540}
+*::-webkit-scrollbar-thumb{background:#4e6291;border-radius:999px;border:2px solid #1a2540}
+html,body{height:100%;overflow:hidden}
+body{
+  background:radial-gradient(circle at top,rgba(124,140,255,0.08),transparent 28%),linear-gradient(180deg,var(--bg-app),var(--bg-app-2));
+  font-family:'Inter',-apple-system,sans-serif;color:var(--text-primary);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;
+}
+
+/* =========================================================
+   1. TOPBAR
+========================================================= */
+#topbar{
+  display:flex;align-items:center;gap:14px;padding:0 14px;height:44px;flex-shrink:0;
+  background:rgba(21,30,50,0.94);border-bottom:1px solid var(--border-soft);
+  box-shadow:var(--shadow-panel);backdrop-filter:blur(10px);font-size:12px;z-index:20;
+}
+#topbar .logo{font-weight:800;font-size:14px;color:var(--accent-soft);white-space:nowrap}
+#topbar .sep{width:1px;height:18px;background:var(--border-soft);flex-shrink:0}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:0 10px;height:26px;
+  border-radius:999px;font-size:11px;font-weight:700;border:1px solid var(--border-soft);
+}
+.pill-green{background:var(--success-soft);color:#7ef0a5;border-color:rgba(34,197,94,0.26)}
+.pill-muted{background:rgba(255,255,255,0.05);color:var(--text-secondary)}
+.pill-red{background:var(--danger-soft);color:#ff9b9b;border-color:rgba(239,68,68,0.28)}
+.metric{color:var(--text-muted);font-weight:600;white-space:nowrap}
+.metric b{color:var(--text-secondary)}
+#topbar .spacer{flex:1}
+.overlay-btn{
+  height:28px;padding:0 12px;border-radius:var(--radius);font-size:11px;font-weight:700;
+  border:1px solid var(--border-soft);background:var(--bg-ghost);color:var(--text-muted);
+  cursor:pointer;transition:all var(--tr);font-family:inherit;
+}
+.overlay-btn:hover{background:var(--bg-hover);color:var(--text-primary);border-color:var(--border-strong)}
+.overlay-btn.active{background:var(--accent);color:#fff;border-color:transparent;box-shadow:var(--glow-accent)}
+.dot{width:8px;height:8px;border-radius:999px;display:inline-block;flex-shrink:0}
+.dot-green{background:var(--success);box-shadow:0 0 8px rgba(34,197,94,0.4)}
+.online-badge{display:flex;align-items:center;gap:6px;color:var(--success);font-weight:700;font-size:11px}
+
+/* =========================================================
+   2. MAIN LAYOUT
+========================================================= */
+#main{display:flex;flex:1;min-height:0}
+
+/* 2.1 LEFT PANEL */
+#left{
+  width:240px;flex-shrink:0;display:flex;flex-direction:column;font-size:12px;overflow-y:auto;
+  background:rgba(29,41,66,0.94);border-right:1px solid var(--border-soft);
+  box-shadow:var(--shadow-panel);backdrop-filter:blur(10px);
+}
+.lsec{padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+.lsec:last-child{border-bottom:none}
+.lsec h4{font-size:11px;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:10px;font-weight:800}
+.lsec-row{display:flex;justify-content:space-between;align-items:center;margin:6px 0;color:var(--text-secondary)}
+.lsec-row b{color:var(--text-primary);font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg-btn{
+  height:32px;border-radius:var(--radius);border:1px solid var(--border-soft);
+  background:var(--bg-ghost);color:var(--text-muted);font-size:11px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:all var(--tr);
+}
+.seg-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.seg-btn.active{background:var(--accent);color:#fff;border-color:transparent;box-shadow:var(--glow-accent)}
+.sector-item{display:flex;align-items:center;gap:8px;padding:4px 0;color:var(--text-secondary)}
+.sector-item .si-emoji{font-size:14px;width:20px;text-align:center}
+.sector-item .si-name{flex:1}
+.sector-item .si-status{font-weight:700;font-size:11px;color:var(--success)}
+
+/* 2.2 CENTER STAGE */
+#stage{flex:1;position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 35% 25%,rgba(124,140,255,0.14),transparent 42%),
+    radial-gradient(circle at 75% 55%,rgba(56,189,248,0.08),transparent 46%),
+    radial-gradient(circle at 50% 70%,rgba(34,197,94,0.05),transparent 55%),
+    linear-gradient(180deg,#182640,#142030);
+}
+#stage::before{
+  content:'';
+  position:absolute;inset:-60px;
+  background:
+    radial-gradient(circle at 20% 15%,rgba(124,140,255,0.22),transparent 48%),
+    radial-gradient(circle at 85% 65%,rgba(245,158,11,0.10),transparent 50%);
+  filter:blur(18px);
+  opacity:0.5;
+  pointer-events:none;
+  z-index:0;
+}
+#stage canvas{display:block;width:100%;height:100%;opacity:0.985;filter:saturate(1.04) contrast(1.02);position:relative;z-index:1}
+/* 3D pill overlays */
+.agent-pill{
+  position:absolute;pointer-events:none;z-index:5;
+  background:rgba(13,18,30,0.88);border:1px solid #3b4d73;
+  border-radius:999px;padding:0 12px;height:32px;font-size:12px;font-weight:700;
+  color:var(--text-primary);white-space:nowrap;display:flex;align-items:center;gap:7px;
+  backdrop-filter:blur(8px);transform:translate(-50%,-100%);
+  box-shadow:0 8px 18px rgba(0,0,0,0.22);transition:border-color var(--tr),box-shadow var(--tr);
+}
+.agent-pill .pdot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
+.agent-pill.running{border-color:var(--border-accent);box-shadow:var(--glow-accent)}
+.agent-pill.waiting{border-color:var(--warning);box-shadow:0 0 12px rgba(245,158,11,0.2)}
+.agent-pill.error{border-color:var(--danger);box-shadow:0 0 12px rgba(239,68,68,0.2)}
+.skill-badge{
+  position:absolute;pointer-events:none;z-index:6;
+  background:var(--bg-card);border:2px solid;
+  border-radius:999px;padding:3px 14px;font-size:11px;font-weight:800;letter-spacing:1.2px;
+  font-family:'JetBrains Mono',monospace;
+  white-space:nowrap;backdrop-filter:blur(8px);
+  transform:translate(-50%,0);
+  text-shadow:0 0 10px currentColor,0 0 20px currentColor;
+  box-shadow:0 0 12px rgba(0,0,0,0.5);
+}
+
+/* 2.3 RIGHT PANEL */
+#right{
+  width:320px;flex-shrink:0;display:flex;flex-direction:column;font-size:12px;overflow-y:auto;
+  background:rgba(29,41,66,0.94);border-left:1px solid var(--border-soft);
+  box-shadow:var(--shadow-panel);backdrop-filter:blur(10px);
+}
+.rsec{padding:14px 16px;border-bottom:1px solid var(--border-soft)}
+.rsec:last-child{border-bottom:none}
+.rsec h4{font-size:11px;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:10px;font-weight:800}
+.agent-card{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius);
+  cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:all var(--tr);
+}
+.agent-card:hover{background:var(--bg-hover);border-color:var(--border-soft)}
+.agent-card.selected{background:var(--accent-surface);border-color:rgba(124,140,255,0.3)}
+.agent-card .ac-icon{
+  width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(255,255,255,0.06);border:1px solid var(--border-soft);font-size:15px;flex-shrink:0;
+}
+.agent-card .ac-info{flex:1;min-width:0}
+.agent-card .ac-name{font-weight:700;color:var(--text-primary);font-size:13px}
+.agent-card .ac-sector{color:var(--text-muted);font-size:11px}
+.agent-card .ac-meta{color:var(--text-muted);font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-card .ac-status{font-weight:700;font-size:11px;color:var(--success);flex-shrink:0}
+.overview-block{color:var(--text-muted);font-size:12px;line-height:1.6;padding:4px 0}
+
+/* =========================================================
+   3. DRAWER INFERIOR
+========================================================= */
+#drawer{
+  flex-shrink:0;display:flex;flex-direction:column;height:200px;
+  background:rgba(35,50,81,0.96);border-top:1px solid var(--border-soft);
+  transition:height 0.2s ease;
+}
+#drawer.collapsed{height:44px;overflow:hidden}
+#dtabs{
+  display:flex;align-items:center;min-height:44px;flex-shrink:0;
+  background:rgba(31,45,73,0.96);border-bottom:1px solid var(--border-soft);
+  padding:0 12px;gap:4px;
+}
+.dtab{
+  height:44px;display:inline-flex;align-items:center;padding:0 16px;
+  font-size:11px;font-weight:700;cursor:pointer;color:var(--text-muted);
+  border-bottom:2px solid transparent;transition:all var(--tr);font-family:inherit;
+  background:none;border-top:none;border-left:none;border-right:none;
+}
+.dtab:hover{color:var(--text-secondary)}
+.dtab.active{color:var(--accent-soft);border-bottom-color:var(--accent)}
+#dtabs .spacer{flex:1}
+.dtab-toggle{
+  width:28px;height:28px;border-radius:var(--radius);border:1px solid var(--border-soft);
+  background:var(--bg-ghost);color:var(--text-muted);cursor:pointer;font-size:14px;
+  display:grid;place-items:center;transition:all var(--tr);font-family:inherit;
+}
+.dtab-toggle:hover{background:var(--bg-hover);color:var(--text-primary)}
+#terminal{
+  flex:1;overflow-y:auto;padding:12px 16px;
+  background:linear-gradient(180deg,var(--bg-terminal),var(--bg-terminal-2));
+  font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;line-height:1.75;color:var(--text-secondary);
+}
+#terminal .msg{padding:1px 0}
+#terminal .ts{color:var(--text-disabled);margin-right:8px;font-size:11px;user-select:none}
+#terminal .tag{font-weight:700}
+#terminal .msg.sys{color:var(--text-muted)}
+#terminal .msg.user{color:var(--text-primary)}
+#terminal .msg.error{color:#ff9b9b}
+#terminal .msg.cotacao{color:var(--sector-comercial)}
+#terminal .msg.fretebras{color:var(--sector-negociacao)}
+#terminal .msg.financeiro{color:var(--sector-financeiro)}
+#terminal .msg.motorista{color:var(--sector-risco)}
+#terminal .msg.brain{color:var(--sector-coordenacao)}
+#terminal .msg.jesus,#terminal .msg.alexandre,#terminal .msg.platao,
+#terminal .msg.aristoteles,#terminal .msg.sun-tzu,#terminal .msg.maquiavel,
+#terminal .msg.clausewitz,#terminal .msg.gandhi,#terminal .msg.nietzsche,
+#terminal .msg.confucio{color:var(--accent-soft)}
+.thinking{color:var(--warning)}
+.thinking .dots::after{content:'';animation:dots 1.4s steps(4,end) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+#terminal .msg code{background:rgba(255,255,255,0.06);padding:1px 4px;border-radius:3px}
+#terminal .msg strong{font-weight:700}
+
+/* =========================================================
+   4. CHIPS RÁPIDOS
+========================================================= */
+#chips{
+  display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;flex-shrink:0;
+  background:rgba(35,50,81,0.96);border-top:1px solid rgba(255,255,255,0.03);
+}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;
+  border-radius:999px;font-size:11px;font-weight:600;
+  background:var(--bg-elevated);border:1px solid var(--border-soft);color:var(--text-secondary);
+  cursor:pointer;font-family:inherit;transition:all var(--tr);
+}
+.chip:hover{background:var(--bg-hover);color:var(--text-primary);border-color:var(--border-strong)}
+
+/* =========================================================
+   5. INPUT BAR
+========================================================= */
+#inputbar{
+  display:grid;grid-template-columns:1fr auto;gap:12px;padding:10px 14px;flex-shrink:0;
+  background:rgba(35,50,81,0.98);border-top:1px solid rgba(255,255,255,0.03);
+}
+#prompt{
+  width:100%;height:48px;padding:0 16px;border-radius:var(--radius-md);
+  border:1px solid var(--border-strong);background:var(--bg-input);color:var(--text-primary);
+  font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;outline:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.03);transition:all var(--tr);
+}
+#prompt:focus{border-color:var(--border-accent);box-shadow:var(--glow-accent)}
+#prompt::placeholder{color:var(--text-muted)}
+#send-btn{
+  min-width:110px;height:48px;border-radius:var(--radius-md);border:none;
+  background:linear-gradient(180deg,#8292ff,#6d7cff);color:#fff;
+  font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;
+  box-shadow:0 8px 20px rgba(109,124,255,0.24);transition:all var(--tr);
+}
+#send-btn:hover{filter:brightness(1.06)}
+  </style>
+</head>
+<body>
+
+<!-- 1. TOPBAR -->
+<div id="topbar">
+  <span class="logo">Control Room</span>
+  <span class="sep"></span>
+  <span class="pill pill-green"><span class="dot dot-green"></span> <span id="tb-active">0</span> ativos</span>
+  <span class="pill pill-muted"><span id="tb-idle">5</span> idle</span>
+  <span class="sep"></span>
+  <span class="metric">Msgs: <b id="tb-msgs">0</b></span>
+  <span class="metric">Ping: <b id="tb-ping">--</b></span>
+  <span class="metric">Up: <b id="tb-up">00:00</b></span>
+  <span class="spacer"></span>
+  <button class="overlay-btn active" data-ov="status">Status</button>
+  <button class="overlay-btn" data-ov="filas">Filas</button>
+  <button class="overlay-btn" data-ov="sla">SLA</button>
+  <button class="overlay-btn" data-ov="erros">Erros</button>
+  <span class="sep"></span>
+  <span class="online-badge"><span class="dot dot-green"></span> <span id="tb-conn">Offline</span></span>
+</div>
+
+<!-- 2. MAIN LAYOUT -->
+<div id="main">
+
+  <!-- 2.1 LEFT PANEL -->
+  <div id="left">
+    <div class="lsec">
+      <h4>Sala</h4>
+      <div class="seg">
+        <button class="seg-btn active" id="btn-sala-op" onclick="switchRoom('operacional')">Operacional</button>
+        <button class="seg-btn" id="btn-sala-co" onclick="switchRoom('conselho')">Conselho</button>
+      </div>
+    </div>
+    <div class="lsec">
+      <h4>Escritório Virtual</h4>
+      <div class="lsec-row"><span>Backend</span><b id="lp-backend" style="color:var(--success)">Offline</b></div>
+      <div class="lsec-row"><span>Agentes</span><b id="lp-agents">5</b></div>
+      <div class="lsec-row"><span>Modelo</span><b id="lp-model">Gemini 2.5 Pro</b></div>
+    </div>
+    <div class="lsec">
+      <h4>Modo de Execução</h4>
+      <div class="seg">
+        <button class="seg-btn active" id="btn-chat" onclick="setMode('chat')">Chat</button>
+        <button class="seg-btn" id="btn-par" onclick="setMode('parallel')">Paralelo</button>
+      </div>
+    </div>
+    <div class="lsec" id="sectors-panel">
+      <h4>Setores</h4>
+    </div>
+  </div>
+
+  <!-- 2.2 CENTER STAGE -->
+  <div id="stage"><canvas id="c3d"></canvas></div>
+
+  <!-- 2.3 RIGHT PANEL -->
+  <div id="right">
+    <div class="rsec" id="agent-list-section">
+      <h4>Agentes</h4>
+      <div id="agent-list"></div>
+    </div>
+    <div class="rsec" style="flex:1">
+      <h4>Visão Geral</h4>
+      <div class="overview-block" id="overview-text">Selecione um agente para ver detalhes ou múltiplos para iniciar missão.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. DRAWER INFERIOR -->
+<div id="drawer">
+  <div id="dtabs">
+    <button class="dtab active" data-tab="terminal" onclick="switchTab(this)">Terminal</button>
+    <button class="dtab" data-tab="eventos" onclick="switchTab(this)">Eventos</button>
+    <button class="dtab" data-tab="historico" onclick="switchTab(this)">Histórico</button>
+    <button class="dtab" data-tab="logs" onclick="switchTab(this)">Logs</button>
+    <span class="spacer"></span>
+    <button class="dtab-toggle" onclick="toggleDrawer()" title="Colapsar">▼</button>
+  </div>
+  <div id="terminal"></div>
+</div>
+
+<!-- 4. CHIPS RÁPIDOS -->
+<div id="chips">
+  <button class="chip" onclick="quickAction('analisar-cotacao')">📊 Analisar cotação</button>
+  <button class="chip" onclick="quickAction('revisar-comprovante')">💰 Revisar comprovante</button>
+  <button class="chip" onclick="quickAction('validar-motorista')">🏍 Validar motorista</button>
+  <button class="chip" onclick="quickAction('resumo-dia')">🧠 Resumo do dia</button>
+  <button class="chip" onclick="quickAction('status-geral')">○ Status geral</button>
+</div>
+
+<!-- 5. INPUT BAR -->
+<div id="inputbar">
+  <input type="text" id="prompt" placeholder="Descreva a missão ou informe um case_id..." autofocus>
+  <button id="send-btn" onclick="sendPrompt()">Enviar</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ==================== CONFIG ====================
+// Worker URL: use relative path when served from same domain (Pages), or full URL for dev
+const API_URL=location.hostname==='localhost'?'http://localhost:8787':'https://agent-office-api.marcelo-rosas.workers.dev';
+const SECTORS=[
+  {id:'comercial',    name:'Comercial',   color:'#4ade80',x:-5.5},
+  {id:'negociacao',   name:'Negociação',  color:'#f59e0b',x:-2.2},
+  {id:'financeiro',   name:'Financeiro',  color:'#60a5fa',x:1.1},
+  {id:'risco',        name:'Risco',       color:'#f472b6',x:4.4},
+  {id:'coordenacao',  name:'Coordenação', color:'#a78bfa',x:0, z:-5.5},
+];
+const AGENTS_OP=[
+  {id:'cotacao-agent',   name:'Cotação',    emoji:'📊',color:0x4ade80,sector:'comercial',  dx:-5.5,dz:-1.5},
+  {id:'fretebras-agent', name:'FreteBras',  emoji:'🚛',color:0xf59e0b,sector:'negociacao', dx:-2.2,dz:-1.5},
+  {id:'financeiro-agent',name:'Financeiro', emoji:'💰',color:0x60a5fa,sector:'financeiro',  dx:1.1, dz:-1.5},
+  {id:'motorista-agent', name:'Motorista',  emoji:'🏍',color:0xf472b6,sector:'risco',       dx:4.4, dz:-1.5},
+  {id:'brain-agent',     name:'Brain',      emoji:'🧠',color:0xa78bfa,sector:'coordenacao', dx:0,   dz:-5.5},
+];
+const AGENTS_COUNCIL=[
+  // Esquerda da mesa (x negativo)
+  {id:'jesus',      name:'Jesus',      emoji:'✝️', color:0xfbbf24,sector:'conselho',skill:'Compaixão', dx:-4.5,dz:0.5},
+  {id:'alexandre',  name:'Alexandre',  emoji:'⚔️', color:0xef4444,sector:'conselho',skill:'Conquista', dx:-4.5,dz:2.5},
+  {id:'platao',     name:'Platão',     emoji:'🏛️',color:0x818cf8,sector:'conselho',skill:'Dialética', dx:-4.5,dz:4.5},
+  {id:'aristoteles',name:'Aristóteles',emoji:'📐',color:0x38bdf8,sector:'conselho',skill:'Lógica',    dx:-4.5,dz:6.5},
+  {id:'sun-tzu',    name:'Sun Tzu',    emoji:'🐉',color:0x34d399,sector:'conselho',skill:'Estratégia',dx:-4.5,dz:8.5},
+  // Direita da mesa (x positivo)
+  {id:'maquiavel',  name:'Maquiavel',  emoji:'🦊',color:0xfb923c,sector:'conselho',skill:'Poder',     dx:4.5, dz:0.5},
+  {id:'clausewitz', name:'Clausewitz', emoji:'🎖️',color:0x94a3b8,sector:'conselho',skill:'Fricção',   dx:4.5, dz:2.5},
+  {id:'gandhi',     name:'Gandhi',     emoji:'🕊️',color:0xa3e635,sector:'conselho',skill:'Resistência',dx:4.5,dz:4.5},
+  {id:'nietzsche',  name:'Nietzsche',  emoji:'🔥',color:0xf43f5e,sector:'conselho',skill:'Superação', dx:4.5, dz:6.5},
+  {id:'confucio',   name:'Confúcio',   emoji:'☯️', color:0xe879f9,sector:'conselho',skill:'Harmonia',  dx:4.5, dz:8.5},
+];
+const MEETING={x:0,y:0,z:3.5};
+
+// ==================== STATE ====================
+let mode='chat',room='operacional',msgCount=0,sessionStart=Date.now(),lastPing=0;
+let agentState=[];
+let pillEls={};
+let meetingLines=[];
+let hologramSprite=null;
+let dynamicSceneObjects=[]; // desks, zones, agents — cleared on room switch
+
+function initAgents(list){
+  agentState=list.map(a=>({
+    ...a,selected:false,status:'idle',caseId:null,task:null,startedAt:null,error:null,
+    mesh:null,statusLight:null,bodyMesh:null,
+    targetPos:{x:a.dx,y:0,z:a.dz},
+  }));
+}
+initAgents(AGENTS_OP);
+
+// ==================== THREE.JS ====================
+const canvas=document.getElementById('c3d');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x162036);
+// Fog mais “macia” para suavizar o palco
+scene.fog=new THREE.FogExp2(0x162036,0.055);
+
+const cam=new THREE.PerspectiveCamera(48,1,0.1,100);
+cam.position.set(0,11,14);cam.lookAt(0,0,0);
+
+const ren=new THREE.WebGLRenderer({canvas,antialias:true});
+ren.setPixelRatio(window.devicePixelRatio);
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const ctrl=new THREE.OrbitControls(cam,canvas);
+ctrl.enableDamping=true;ctrl.dampingFactor=0.08;
+ctrl.maxPolarAngle=Math.PI/2.2;ctrl.minDistance=5;ctrl.maxDistance=30;ctrl.target.set(0,0,0);
+
+// Lights — controlled clarity (darker stage, agents still readable)
+scene.add(new THREE.AmbientLight(0x5a6a88,0.95));
+scene.add(new THREE.HemisphereLight(0x9aaccc,0x1a2540,0.85));
+const dirL=new THREE.DirectionalLight(0xeef2ff,1.0);dirL.position.set(6,10,8);dirL.castShadow=true;dirL.shadow.mapSize.set(1024,1024);scene.add(dirL);
+const rimL=new THREE.DirectionalLight(0x7c8cff,0.3);rimL.position.set(-8,6,-6);scene.add(rimL);
+const accL=new THREE.PointLight(0x7c8cff,0.4,14);accL.position.set(0,2.5,MEETING.z);scene.add(accL);
+
+// Floor
+const floor=new THREE.Mesh(
+  new THREE.PlaneGeometry(22,22),
+  // Emissive leve para evitar aspecto “chapado” sob a névoa
+  new THREE.MeshStandardMaterial({
+    color:0x172238,metalness:0.09,roughness:0.92,
+    emissive:0x0a1224,emissiveIntensity:0.55
+  })
+);
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// Grid — mais vivo e suave (materiais transparentes + pulsação)
+const gridSize=22,gridHalf=gridSize/2;
+const gridY=0.004;
+function createGridLayer(step,color,opacity){
+  const positions=[];
+  for(let i=-gridHalf;i<=gridHalf+1e-6;i+=step){
+    // Linhas paralelas ao eixo X (fixa Z)
+    positions.push(-gridHalf,gridY,i, gridHalf,gridY,i);
+    // Linhas paralelas ao eixo Z (fixa X)
+    positions.push(i,gridY,-gridHalf, i,gridY,gridHalf);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  const mat=new THREE.LineBasicMaterial({
+    color,transparent:true,opacity,depthWrite:false,
+    blending:THREE.AdditiveBlending
+  });
+  const lines=new THREE.LineSegments(geo,mat);
+  return{lines,mat};
+}
+const gridMinor=createGridLayer(1,0x2d4268,0.16);
+const gridMajor=createGridLayer(4,0x253858,0.26);
+const gridGroup=new THREE.Group();
+gridGroup.add(gridMinor.lines);
+gridGroup.add(gridMajor.lines);
+scene.add(gridGroup);
+const gridMinorBase=gridMinor.mat.opacity;
+const gridMajorBase=gridMajor.mat.opacity;
+
+function createCouncilZones(){
+  const left={id:'esquerda',name:'Esquerda',color:'#a78bfa',x:-4.5};
+  const right={id:'direita',name:'Direita',color:'#7c8cff',x:4.5};
+  [left,right].forEach(side=>{
+    const c=new THREE.Color(side.color);
+    const geo=new THREE.PlaneGeometry(2.8,10);
+    const mat=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.03,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.position.set(side.x,0.01,4.5);scene.add(m);
+    dynamicSceneObjects.push(m);
+    const edges=new THREE.EdgesGeometry(geo);
+    const lineMat=new THREE.LineBasicMaterial({color:c,transparent:true,opacity:0.14});
+    const line=new THREE.LineSegments(edges,lineMat);line.rotation.x=-Math.PI/2;line.position.set(side.x,0.02,4.5);scene.add(line);
+    dynamicSceneObjects.push(line);
+  });
+  // Skill badges são criados em createSkillBadges() após initAgents
+}
+
+function createOperationalZones(){
+  SECTORS.forEach(sec=>{
+    const c=new THREE.Color(sec.color);
+    const isCoord=sec.id==='coordenacao';
+    const w=isCoord?3:2.4, d=isCoord?2.5:3;
+    const zPos=isCoord?-5.5:-1.5;
+    const geo=new THREE.PlaneGeometry(w,d);
+    const mat=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0.03,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(geo,mat);m.rotation.x=-Math.PI/2;m.position.set(sec.x,0.01,zPos);scene.add(m);
+    dynamicSceneObjects.push(m);
+    const edges=new THREE.EdgesGeometry(geo);
+    const lineMat=new THREE.LineBasicMaterial({color:c,transparent:true,opacity:0.14});
+    const line=new THREE.LineSegments(edges,lineMat);line.rotation.x=-Math.PI/2;line.position.set(sec.x,0.02,zPos);scene.add(line);
+    dynamicSceneObjects.push(line);
+    const cv=document.createElement('canvas');cv.width=256;cv.height=48;
+    const cx=cv.getContext('2d');cx.fillStyle=sec.color;cx.globalAlpha=0.55;
+    cx.font='bold 20px Inter,sans-serif';cx.textAlign='center';cx.fillText(sec.name.toUpperCase(),128,32);
+    const tex=new THREE.CanvasTexture(cv);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));
+    sp.position.set(sec.x,0.05,zPos+(d/2)+0.3);sp.scale.set(2.2,0.4,1);scene.add(sp);
+    dynamicSceneObjects.push(sp);
+  });
+}
+
+function buildDesks(agents){
+  agents.forEach(a=>{
+    const g=new THREE.Group();
+    const top=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.05,0.7),new THREE.MeshStandardMaterial({color:0x1a2540,metalness:0.2,roughness:0.7}));
+    top.position.y=0.65;top.castShadow=true;g.add(top);
+    const legG=new THREE.BoxGeometry(0.04,0.65,0.04);const legM=new THREE.MeshStandardMaterial({color:0x1d2942});
+    [[-0.6,-0.3],[0.6,-0.3],[-0.6,0.3],[0.6,0.3]].forEach(([lx,lz])=>{const l=new THREE.Mesh(legG,legM);l.position.set(lx,0.325,lz);g.add(l)});
+    const mon=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.38,0.03),new THREE.MeshStandardMaterial({color:0x11192c,emissive:new THREE.Color(a.color).multiplyScalar(0.12),roughness:0.2}));
+    mon.position.set(0,0.98,-0.25);g.add(mon);
+    const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.3),new THREE.MeshBasicMaterial({color:a.color,transparent:true,opacity:0.25}));
+    scr.position.set(0,0.98,-0.23);g.add(scr);
+    g.position.set(a.dx,0,a.dz);scene.add(g);
+    dynamicSceneObjects.push(g);
+  });
+}
+
+function buildAgentMeshes(){
+  agentState.forEach(a=>{const{group,statusLight,body}=makeAgent(a);a.mesh=group;a.statusLight=statusLight;a.bodyMesh=body;dynamicSceneObjects.push(group)});
+}
+
+function clearDynamicScene(){
+  dynamicSceneObjects.forEach(o=>{
+    if(o._skillEl){o._skillEl.remove();return}
+    scene.remove(o);if(o.traverse)o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material){if(Array.isArray(c.material))c.material.forEach(m=>m.dispose());else c.material.dispose()}});
+  });
+  dynamicSceneObjects=[];
+  Object.values(pillEls).forEach(e=>e.remove());pillEls={};
+  document.querySelectorAll('.skill-badge').forEach(e=>e.remove());
+}
+
+function createSkillBadges(){
+  agentState.forEach(a=>{
+    if(!a.skill)return;
+    const el=document.createElement('div');
+    el.className='skill-badge';
+    const col='#'+a.color.toString(16).padStart(6,'0');
+    el.style.cssText=`border-color:${col};color:${col};`;
+    el.textContent=a.skill.toUpperCase();
+    document.getElementById('stage').appendChild(el);
+    a._skillEl=el;
+  });
+}
+
+function rebuildScene(r){
+  clearDynamicScene();
+  const agents=r==='conselho'?AGENTS_COUNCIL:AGENTS_OP;
+  initAgents(agents);
+  if(r==='conselho'){createCouncilZones();cam.position.set(0,14,18);cam.lookAt(0,0,4.5)}
+  else{createOperationalZones();cam.position.set(0,11,14);cam.lookAt(0,0,0)}
+  buildDesks(agents);
+  buildAgentMeshes();
+  createPills();
+  createSkillBadges();
+  updateRightPanel();
+  renderSectors();
+}
+
+// Build initial scene
+createOperationalZones();
+
+// Meeting table
+const mtG=new THREE.Group();
+const mt=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,0.08,32),new THREE.MeshStandardMaterial({color:0x162038,metalness:0.2,roughness:0.75}));
+mt.position.y=0.65;mt.castShadow=true;mtG.add(mt);
+const pillar=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,0.65,16),new THREE.MeshStandardMaterial({color:0x2a395d,metalness:0.5}));
+pillar.position.y=0.325;mtG.add(pillar);
+const ring1=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.025,8,64),new THREE.MeshBasicMaterial({color:0x97a8ff,transparent:true,opacity:0.52}));
+ring1.rotation.x=Math.PI/2;ring1.position.y=0.72;mtG.add(ring1);
+const ring2=new THREE.Mesh(new THREE.TorusGeometry(1.2,0.015,8,64),new THREE.MeshBasicMaterial({color:0x7c8cff,transparent:true,opacity:0.3}));
+ring2.rotation.x=Math.PI/2;ring2.position.y=0.74;mtG.add(ring2);
+mtG.position.set(MEETING.x,0,MEETING.z);scene.add(mtG);
+
+buildDesks(AGENTS_OP);
+
+// Agent meshes
+function makeAgent(agent){
+  const g=new THREE.Group();const c=new THREE.Color(agent.color);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.6,0.25),new THREE.MeshStandardMaterial({color:c,roughness:0.55}));
+  body.position.y=0.3;body.castShadow=true;g.add(body);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.25),new THREE.MeshStandardMaterial({color:c.clone().multiplyScalar(1.2),roughness:0.45}));
+  head.position.y=0.78;head.castShadow=true;g.add(head);
+  const eG=new THREE.BoxGeometry(0.05,0.05,0.03);const eM=new THREE.MeshBasicMaterial({color:0xffffff});
+  const eL=new THREE.Mesh(eG,eM);eL.position.set(-0.07,0.8,-0.13);g.add(eL);
+  const eR=new THREE.Mesh(eG,eM);eR.position.set(0.07,0.8,-0.13);g.add(eR);
+  const sl=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),new THREE.MeshBasicMaterial({color:0x22c55e}));
+  sl.position.y=1.05;g.add(sl);
+  g.position.set(agent.dx,0,agent.dz);scene.add(g);
+  return{group:g,statusLight:sl,body};
+}
+buildAgentMeshes();
+
+// Particles
+const pGeo=new THREE.BufferGeometry();const pPos=new Float32Array(150*3);
+for(let i=0;i<450;i+=3){pPos[i]=(Math.random()-0.5)*22;pPos[i+1]=Math.random()*6;pPos[i+2]=(Math.random()-0.5)*22}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+const pts=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0x7c8cff,size:0.04,transparent:true,opacity:0.3}));
+scene.add(pts);
+
+// Raycaster
+const rc=new THREE.Raycaster(),mse=new THREE.Vector2();
+canvas.addEventListener('click',e=>{
+  const r=canvas.getBoundingClientRect();
+  mse.x=((e.clientX-r.left)/r.width)*2-1;mse.y=-((e.clientY-r.top)/r.height)*2+1;
+  rc.setFromCamera(mse,cam);
+  for(const a of agentState){
+    if(!a.mesh)continue;
+    if(rc.intersectObject(a.mesh,true).length>0){
+      if(e.shiftKey){a.selected=!a.selected}else{agentState.forEach(x=>x.selected=false);a.selected=true}
+      updateRightPanel();break;
+    }
+  }
+});
+
+// Animation
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);const dt=clock.getDelta(),t=clock.getElapsedTime();
+  agentState.forEach(a=>{
+    if(!a.mesh)return;const sp=3*dt,p=a.mesh.position;
+    const dx=a.targetPos.x-p.x,dz=a.targetPos.z-p.z;
+    if(Math.abs(dx)>0.05)p.x+=Math.sign(dx)*Math.min(Math.abs(dx),sp);
+    if(Math.abs(dz)>0.05)p.z+=Math.sign(dz)*Math.min(Math.abs(dz),sp);
+    p.y=(Math.abs(dx)>0.1||Math.abs(dz)>0.1)?Math.abs(Math.sin(t*8))*0.08:0;
+    if(a.statusLight){
+      const cols={idle:0x22c55e,running:0x7c8cff,done:0x38bdf8,error:0xef4444,waiting:0xf59e0b};
+      a.statusLight.material.color.setHex(cols[a.status]||0x666666);
+      a.statusLight.scale.setScalar(a.status==='running'?1+Math.sin(t*6)*0.3:1);
+    }
+    if(a.bodyMesh)a.bodyMesh.material.emissive=a.selected?new THREE.Color(a.color).multiplyScalar(0.25):new THREE.Color(0);
+  });
+  pts.rotation.y+=0.0002;
+  // Vida no grid: “respiração” suave
+  const p1=0.5+0.5*Math.sin(t*0.85);
+  const p2=0.5+0.5*Math.sin(t*0.55+1.2);
+  gridMinor.mat.opacity=gridMinorBase+0.06*p1;
+  gridMajor.mat.opacity=gridMajorBase+0.10*p2;
+  if(ring1)ring1.rotation.z=t*0.4;
+  if(ring2)ring2.rotation.z=-t*0.3;
+  if(hologramSprite){hologramSprite.position.y=2+Math.sin(t*1.5)*0.12;hologramSprite.material.opacity=0.5+Math.sin(t*3)*0.15}
+  // Update pill positions + skill badges
+  agentState.forEach(a=>{
+    if(!a.mesh||!pillEls[a.id])return;
+    const v=a.mesh.position.clone();v.y=1.4;v.project(cam);
+    const hw=canvas.clientWidth/2,hh=canvas.clientHeight/2;
+    const px=(v.x*hw+hw),py=(-v.y*hh+hh);
+    const el=pillEls[a.id];el.style.left=px+'px';el.style.top=py+'px';
+    el.style.display=v.z<1?'flex':'none';
+    // Skill badge below name pill
+    if(a._skillEl){
+      a._skillEl.style.left=px+'px';a._skillEl.style.top=(py+6)+'px';
+      a._skillEl.style.display=v.z<1?'block':'none';
+    }
+  });
+  meetingLines.forEach(l=>{if(l.geometry)l.geometry.attributes.position.needsUpdate=true});
+  ctrl.update();ren.render(scene,cam);
+}
+
+function resizeCanvas(){
+  const w=canvas.parentElement.clientWidth,h=canvas.parentElement.clientHeight;
+  ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+}
+new ResizeObserver(resizeCanvas).observe(document.getElementById('stage'));
+
+// ==================== UI LOGIC ====================
+// Sectors panel
+function renderSectors(){
+  const p=document.getElementById('sectors-panel');
+  const secs=room==='operacional'?SECTORS:[{id:'conselho',name:'Conselho',color:'#a78bfa'}];
+  let h='<h4>Setores</h4>';
+  secs.forEach(s=>{
+    const count=agentState.filter(a=>a.sector===s.id).length;
+    h+=`<div class="sector-item"><span class="si-emoji" style="color:${s.color}">●</span><span class="si-name">${s.name}</span><span class="si-status">idle</span></div>`;
+  });
+  p.innerHTML=h;
+}
+renderSectors();
+
+// Agent pills (HTML overlays on 3D)
+function createPills(){
+  Object.values(pillEls).forEach(e=>e.remove());pillEls={};
+  agentState.forEach(a=>{
+    const el=document.createElement('div');el.className='agent-pill';
+    const statusColors={idle:'var(--success)',running:'var(--accent)',waiting:'var(--warning)',error:'var(--danger)'};
+    el.innerHTML=`<span class="pdot" style="background:${statusColors[a.status]||statusColors.idle};box-shadow:0 0 8px ${statusColors[a.status]||statusColors.idle}"></span>${a.emoji} ${a.name}`;
+    document.getElementById('stage').appendChild(el);
+    pillEls[a.id]=el;
+  });
+}
+createPills();
+
+// Right panel
+function updateRightPanel(){
+  const sel=agentState.filter(a=>a.selected);
+  const list=document.getElementById('agent-list');
+  list.innerHTML=agentState.map(a=>`
+    <div class="agent-card${a.selected?' selected':''}" onclick="toggleAgent('${a.id}',event)">
+      <div class="ac-icon">${a.emoji}</div>
+      <div class="ac-info">
+        <div class="ac-name">${a.name}</div>
+        <div class="ac-sector">${a.sector||''}</div>
+        <div class="ac-meta">${a.caseId||'—'} ${a.task ? ('· '+a.task) : ''}</div>
+      </div>
+      <div class="ac-status">${a.status}</div>
+    </div>
+  `).join('');
+  const ov=document.getElementById('overview-text');
+  if(sel.length===0)ov.textContent='Selecione um agente para ver detalhes ou múltiplos para iniciar missão.';
+  else if(sel.length===1)ov.innerHTML=`<b>${sel[0].emoji} ${sel[0].name}</b><br>Setor: ${sel[0].sector}<br>Status: ${sel[0].status}<br>Caso: ${sel[0].caseId||'—'}<br>Tarefa: ${sel[0].task||'—'}${sel[0].startedAt?'<br>Início: '+new Date(sel[0].startedAt).toLocaleString():''}`;
+  else ov.innerHTML=`<b>${sel.length} agentes selecionados</b><br>${sel.map(a=>a.emoji+' '+a.name).join(', ')}<br>Pronto para missão.`;
+  // Update topbar (somente operacional). No conselho, o contador vem do payload `council`.
+  if(room!=='conselho'){
+    document.getElementById('tb-active').textContent=agentState.filter(a=>a.status==='running').length;
+    document.getElementById('tb-idle').textContent=agentState.filter(a=>a.status==='idle').length;
+  }
+}
+updateRightPanel();
+
+window.toggleAgent=(id,e)=>{
+  const a=agentState.find(x=>x.id===id);if(!a)return;
+  if(e&&e.shiftKey){a.selected=!a.selected}else{agentState.forEach(x=>x.selected=false);a.selected=true}
+  updateRightPanel();
+};
+
+// Mode
+window.setMode=m=>{
+  mode=m;
+  document.getElementById('btn-chat').className='seg-btn'+(m==='chat'?' active':'');
+  document.getElementById('btn-par').className='seg-btn'+(m==='parallel'?' active':'');
+};
+
+// Room switch
+window.switchRoom=r=>{
+  room=r;
+  document.getElementById('btn-sala-op').className='seg-btn'+(r==='operacional'?' active':'');
+  document.getElementById('btn-sala-co').className='seg-btn'+(r==='conselho'?' active':'');
+  rebuildScene(r);
+  pollAgents();
+};
+
+// Tabs
+window.switchTab=btn=>{
+  document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+};
+window.toggleDrawer=()=>document.getElementById('drawer').classList.toggle('collapsed');
+
+// Quick actions
+window.quickAction=id=>{
+  const map={
+    'analisar-cotacao':{agents:['cotacao-agent'],prompt:'Analise as cotações do dia. Quais estão pendentes?'},
+    'revisar-comprovante':{agents:['financeiro-agent'],prompt:'Revise os comprovantes pendentes de hoje.'},
+    'validar-motorista':{agents:['motorista-agent'],prompt:'Qual motorista precisa de validação agora?'},
+    'resumo-dia':{agents:['brain-agent'],prompt:'Faça um resumo do dia: status, pendências, alertas.'},
+    'status-geral':{agents:['cotacao-agent','fretebras-agent','financeiro-agent','motorista-agent','brain-agent'],prompt:'Status geral. Cada um reporte seu setor em 2-3 linhas.'},
+  };
+  const qa=map[id];if(!qa)return;
+  agentState.forEach(a=>a.selected=qa.agents.includes(a.id));
+  updateRightPanel();
+  document.getElementById('prompt').value=qa.prompt;
+  sendPrompt();
+};
+
+// Terminal
+function ts(){return new Date().toTimeString().slice(0,8)}
+function termLog(text,cls='sys'){
+  const el=document.getElementById('terminal');const d=document.createElement('div');
+  d.className='msg '+cls;
+  d.innerHTML=`<span class="ts">[${ts()}]</span> ${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/`(.*?)`/g,'<code>$1</code>')}`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;msgCount++;
+  document.getElementById('tb-msgs').textContent=msgCount;
+}
+function showThinking(id){
+  const el=document.getElementById('terminal');const d=document.createElement('div');
+  const cls=id.replace('-agent','');
+  d.className='msg thinking '+cls;d.id='think-'+id;
+  d.innerHTML=`<span class="ts">[${ts()}]</span> <span class="tag">[${id}]</span> pensando<span class="dots"></span>`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function removeThinking(id){const e=document.getElementById('think-'+id);if(e)e.remove()}
+
+// Hologram
+function createHologram(text){
+  removeHologram();
+  const cv=document.createElement('canvas');cv.width=512;cv.height=96;
+  const cx=cv.getContext('2d');cx.fillStyle='rgba(170,182,255,0.8)';cx.font='16px Inter,sans-serif';cx.textAlign='center';
+  const words=text.split(' ');let line='',lines=[];
+  words.forEach(w=>{const t=line+w+' ';if(cx.measureText(t).width>460&&line){lines.push(line.trim());line=w+' '}else line=t});
+  if(line.trim())lines.push(line.trim());
+  lines.slice(0,3).forEach((l,i)=>cx.fillText(l,256,28+i*28));
+  const tex=new THREE.CanvasTexture(cv);
+  hologramSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.6}));
+  hologramSprite.position.set(MEETING.x,2,MEETING.z);hologramSprite.scale.set(3.5,0.7,1);scene.add(hologramSprite);
+}
+function removeHologram(){if(hologramSprite){scene.remove(hologramSprite);hologramSprite=null}}
+
+// Meeting lines
+function updateMeetingLines(){
+  meetingLines.forEach(l=>scene.remove(l));meetingLines=[];
+  const running=agentState.filter(a=>a.status==='running'&&a.mesh);
+  if(running.length<2)return;
+  const mat=new THREE.LineBasicMaterial({color:0x7c8cff,transparent:true,opacity:0.25});
+  for(let i=0;i<running.length;i++){
+    for(let j=i+1;j<running.length;j++){
+      const g=new THREE.BufferGeometry().setFromPoints([running[i].mesh.position.clone().setY(0.8),running[j].mesh.position.clone().setY(0.8)]);
+      const l=new THREE.Line(g,mat);scene.add(l);meetingLines.push(l);
+    }
+  }
+}
+
+// Update pill states
+function updatePills(){
+  agentState.forEach(a=>{
+    const el=pillEls[a.id];if(!el)return;
+    el.className='agent-pill'+(a.status!=='idle'?' '+a.status:'');
+    const statusColors={idle:'var(--success)',running:'var(--accent)',waiting:'var(--warning)',error:'var(--danger)'};
+    const dot=el.querySelector('.pdot');
+    if(dot){dot.style.background=statusColors[a.status]||statusColors.idle;dot.style.boxShadow=`0 0 8px ${statusColors[a.status]||statusColors.idle}`}
+  });
+}
+
+// ==================== WEBSOCKET ====================
+let lastRosterLog={type:null,count:null,at:0};
+let apiConnected=false;
+let pollTimer=null;
+
+async function apiFetch(path,opts){
+  const res=await fetch(API_URL+path,opts);
+  if(!res.ok)throw new Error(`API ${res.status}`);
+  return res.json();
+}
+
+async function pollAgents(){
+  try{
+    const endpoint=room==='conselho'?'/api/council':'/api/agents';
+    const data=await apiFetch(endpoint);
+    if(!apiConnected){
+      apiConnected=true;
+      document.getElementById('tb-conn').textContent='Online';
+      document.getElementById('lp-backend').textContent='Online';
+      document.getElementById('lp-backend').style.color='var(--success)';
+      termLog('Conectado ao backend (REST)');
+    }
+    handleMsg({type:room==='conselho'?'council':'agents',data});
+  }catch(e){
+    if(apiConnected){
+      apiConnected=false;
+      document.getElementById('tb-conn').textContent='Offline';
+      document.getElementById('lp-backend').textContent='Offline';
+      document.getElementById('lp-backend').style.color='var(--danger)';
+      termLog('Backend offline','sys');
+    }
+  }
+}
+
+function startPolling(){
+  if(pollTimer)clearInterval(pollTimer);
+  pollAgents();
+  pollTimer=setInterval(pollAgents,10000);
+}
+function handleMsg(msg){
+  switch(msg.type){
+    case 'pong':if(lastPing){document.getElementById('tb-ping').textContent=(Date.now()-lastPing)+'ms'}break;
+    case 'agents':case 'council':
+      // Ignora payloads fora da sala atual (o backend pode enviar `agents` via polling).
+      if((room==='conselho' && msg.type!=='council') || (room!=='conselho' && msg.type!=='agents')) break;
+      // Atualiza contador e log APENAS para a sala atual.
+      // O backend faz broadcast de `agents` via polling; se estivermos no conselho, isso não deve “spammar” o terminal.
+      document.getElementById('lp-agents').textContent=msg.data.length;
+      // Evita spam no “Terminal”: só loga quando muda ou a cada ~60s.
+      {const now=Date.now();
+       const t=msg.type;
+       const c=msg.data.length;
+       if(lastRosterLog.type!==t||lastRosterLog.count!==c||(now-lastRosterLog.at)>60_000){
+         lastRosterLog={type:t,count:c,at:now};
+         termLog(`${c} agentes registrados (${t==='council'?'conselho':'operacional'})`);
+       }}
+      // Se for a sala atual, atualiza os badges do topo com base no payload recebido.
+      const active=msg.data.filter(d=>d.status==='running').length;
+      const idle=msg.data.filter(d=>(d.status||'idle')==='idle').length;
+      document.getElementById('tb-active').textContent=active;
+      document.getElementById('tb-idle').textContent=idle;
+
+      // Sync status from backend (para os 5 agentes do escritório virtual)
+      msg.data.forEach(d=>{
+        const a=agentState.find(x=>x.id===d.id);
+        if(!a)return;
+        a.status=d.status||'idle';
+        a.caseId=d.caseId||null;
+        a.task=d.task||null;
+        a.startedAt=d.startedAt||null;
+        a.error=d.error||null;
+      });
+      updateRightPanel();break;
+    case 'status':{
+      const a=agentState.find(x=>x.id===msg.agentId);if(!a)break;
+      a.status=msg.status;
+      if(msg.status==='running'){
+        showThinking(msg.agentId);
+        const running=agentState.filter(x=>x.status==='running');
+        const idx=running.indexOf(a);const angle=(idx/Math.max(running.length,1))*Math.PI*2-Math.PI/2;
+        a.targetPos={x:MEETING.x+Math.cos(angle)*2.8,y:0,z:MEETING.z+Math.sin(angle)*2.8};
+      }
+      if(msg.status==='done'||msg.status==='idle'){removeThinking(msg.agentId);a.targetPos={x:a.dx,y:0,z:a.dz}}
+      if(msg.status==='error')removeThinking(msg.agentId);
+      updateRightPanel();updatePills();updateMeetingLines();break;
+    }
+    case 'message':{
+      const aid=msg.agent||'system';removeThinking(aid);
+      const cls=aid.replace('-agent','')||'sys';
+      termLog(`<span class="tag">[${aid}]</span> ${msg.content}`,cls);break;
+    }
+    case 'complete':
+      termLog('Reunião concluída.','sys');
+      agentState.forEach(a=>{removeThinking(a.id);a.status='idle';a.targetPos={x:a.dx,y:0,z:a.dz}});
+      updateRightPanel();updatePills();
+      setTimeout(()=>{removeHologram();updateMeetingLines()},2000);break;
+    case 'error':termLog(`ERRO: ${msg.error}`,'error');break;
+  }
+}
+
+// Send
+window.sendPrompt=async()=>{
+  const input=document.getElementById('prompt');const prompt=input.value.trim();if(!prompt)return;
+  const sel=agentState.filter(a=>a.selected).map(a=>a.id);
+  if(!sel.length){termLog('Selecione agentes primeiro.','error');return}
+  if(!apiConnected){termLog('Backend offline.','error');return}
+  termLog(prompt,'user');createHologram(prompt);
+  sel.forEach((id,i)=>{
+    const a=agentState.find(x=>x.id===id);if(a){
+      a.status='running';
+      const angle=(i/sel.length)*Math.PI*2-Math.PI/2;
+      a.targetPos={x:MEETING.x+Math.cos(angle)*2.8,y:0,z:MEETING.z+Math.sin(angle)*2.8};
+      showThinking(id);
+    }
+  });
+  updateRightPanel();updatePills();updateMeetingLines();
+  input.value='';
+  try{
+    const result=await apiFetch('/api/meeting',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({agents:sel,prompt,mode,group:room})
+    });
+    // Show each agent response
+    (result.responses||[]).forEach(r=>{
+      const cls=r.agent.replace('-agent','')||'sys';
+      removeThinking(r.agent);
+      if(r.status==='error'){
+        termLog(`<span class="tag">[${r.agent}]</span> ${r.content}`,'error');
+      }else{
+        termLog(`<span class="tag">[${r.agent}]</span> ${r.content}`,cls);
+      }
+    });
+    termLog('Reuniao concluida.','sys');
+  }catch(e){
+    termLog(`ERRO: ${e.message}`,'error');
+  }finally{
+    agentState.forEach(a=>{removeThinking(a.id);a.status='idle';a.targetPos={x:a.dx,y:0,z:a.dz}});
+    updateRightPanel();updatePills();
+    setTimeout(()=>{removeHologram();updateMeetingLines()},2000);
+  }
+};
+document.getElementById('prompt').addEventListener('keydown',e=>{if(e.key==='Enter')sendPrompt()});
+
+// Uptime + ping timers
+setInterval(()=>{
+  const s=Math.floor((Date.now()-sessionStart)/1000);
+  document.getElementById('tb-up').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+},1000);
+// Ping via REST health check
+setInterval(async()=>{
+  try{const t=Date.now();await apiFetch('/api/health');document.getElementById('tb-ping').textContent=(Date.now()-t)+'ms'}
+  catch(e){}
+},10000);
+
+// Keyboard shortcuts
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='f'||e.key==='F'){document.getElementById('main').style.flex='1';/* could expand stage */}
+  if(e.key==='Escape'){agentState.forEach(a=>a.selected=false);updateRightPanel()}
+});
+
+// Overlay buttons
+document.querySelectorAll('.overlay-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.overlay-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ==================== INIT ====================
+startPolling();animate();
+termLog('Control Room — Escritório Virtual v5.0');
+termLog('Tema: Dark Slate / High Clarity');
+termLog('Selecione agentes e inicie uma missão.');
+</script>
+</body>
+</html>
