@@ -1,0 +1,20 @@
+{
+  "name": "agent-office-backend",
+  "version": "1.0.0",
+  "description": "Backend for Agent Office - Claude Agent SDK + WebSocket server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "report": "node daily-report.js",
+    "report:date": "node daily-report.js"
+  },
+  "keywords": [],
+  "author": "Marcelo",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "pdfkit": "^0.18.0",
+    "ws": "^8.20.0"
+  }
+}
