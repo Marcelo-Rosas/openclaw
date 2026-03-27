@@ -341,7 +341,7 @@ body{
     <div class="lsec">
       <h4>Escritório Virtual</h4>
       <div class="lsec-row"><span>Backend</span><b id="lp-backend" style="color:var(--success)">Offline</b></div>
-      <div class="lsec-row"><span>Agentes</span><b id="lp-agents">5</b></div>
+      <div class="lsec-row"><span>Agentes</span><b id="lp-agents">7</b></div>
       <div class="lsec-row"><span>Modelo</span><b id="lp-model">Gemini 2.5 Pro</b></div>
       <div class="lsec-row"><span>Diesel Petrobras</span><b id="lp-diesel">—</b></div>
       <div class="lsec-row" style="opacity:.85"><span>Atualizado em</span><b id="lp-diesel-at">—</b></div>
@@ -423,6 +423,7 @@ const SECTORS=[
   {id:'financeiro',   name:'Financeiro',  color:'#60a5fa',x:1.1},
   {id:'risco',        name:'Risco',       color:'#f472b6',x:4.4},
   {id:'marketing',    name:'Marketing',   color:'#22d3ee',x:6.8},
+  {id:'administrativo',name:'Administrativo',color:'#facc15',x:9.1},
   {id:'coordenacao',  name:'Coordenação', color:'#a78bfa',x:0, z:-5.5},
 ];
 const AGENTS_OP=[
@@ -431,6 +432,7 @@ const AGENTS_OP=[
   {id:'financeiro-agent',name:'Financeiro', emoji:'💰',color:0x60a5fa,sector:'financeiro',  dx:1.1, dz:-1.5},
   {id:'motorista-agent', name:'Motorista',  emoji:'🏍',color:0xf472b6,sector:'risco',       dx:4.4, dz:-1.5},
   {id:'marketing-agent', name:'Marketing',  emoji:'📈',color:0x22d3ee,sector:'marketing',   dx:6.8, dz:-1.5},
+  {id:'inbox-agent',     name:'Inbox',      emoji:'📧',color:0xfacc15,sector:'administrativo',dx:9.1, dz:-1.5},
   {id:'brain-agent',     name:'Brain',      emoji:'🧠',color:0xa78bfa,sector:'coordenacao', dx:0,   dz:-5.5},
 ];
 const AGENTS_COUNCIL=[
