@@ -8,3 +8,18 @@ ENVIRONMENT = "production"
 [[kv_namespaces]]
 binding = "LOGS"
 id = "d2a17ddc1e7f4010bfe9ede6c3a9130e"
+
+# R2 bucket for production PDF reports (disabled until R2 is enabled in Cloudflare dashboard)
+# - Enable R2 first, then: `npx wrangler r2 bucket create agent-office-reports`
+# [[r2_buckets]]
+# binding = "REPORTS"
+# bucket_name = "agent-office-reports"
+
+# NOTE:
+# - Configure secrets via `wrangler secret put ...`:
+#   - GEMINI_API_KEY
+#   - SUPABASE_URL
+#   - SUPABASE_ANON_KEY and/or SUPABASE_SERVICE_ROLE_KEY
+#   - CONTROLROOM_API_KEY (recommended; protects /api/meeting and /api/logs*)
+#   - OLLAMA_BASE_URL (Ollama endpoint via Cloudflare Tunnel)
+#   - OLLAMA_API_KEY (optional, if your Ollama endpoint is protected)

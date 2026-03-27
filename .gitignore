@@ -3,3 +3,11 @@ node_modules/
 *.log
 .env
 .env.local
+
+# Credentials and local identities
+credentials/
+identity/
+agents/main/agent/auth-profiles.json
+*.pem
+*.key
+*.p12

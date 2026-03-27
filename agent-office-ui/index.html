@@ -315,6 +315,17 @@ body{
   <span class="online-badge"><span class="dot dot-green"></span> <span id="tb-conn">Offline</span></span>
 </div>
 
+<!-- OVERLAY PANEL (P0) -->
+<div id="overlay-panel" style="position:fixed;top:58px;right:18px;z-index:30;width:min(520px,calc(100vw - 36px));max-height:calc(100vh - 86px);overflow:auto;display:none">
+  <div style="background:rgba(16,24,44,.92);border:1px solid rgba(255,255,255,.08);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.35);backdrop-filter:blur(10px)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06)">
+      <div style="font-weight:800" id="ov-title">Status</div>
+      <button id="ov-close" class="overlay-btn" style="padding:6px 10px">Fechar</button>
+    </div>
+    <div style="padding:12px 14px" id="ov-body"></div>
+  </div>
+</div>
+
 <!-- 2. MAIN LAYOUT -->
 <div id="main">
 
@@ -332,6 +343,13 @@ body{
       <div class="lsec-row"><span>Backend</span><b id="lp-backend" style="color:var(--success)">Offline</b></div>
       <div class="lsec-row"><span>Agentes</span><b id="lp-agents">5</b></div>
       <div class="lsec-row"><span>Modelo</span><b id="lp-model">Gemini 2.5 Pro</b></div>
+      <div class="lsec-row"><span>Diesel Petrobras</span><b id="lp-diesel">—</b></div>
+      <div class="lsec-row" style="opacity:.85"><span>Atualizado em</span><b id="lp-diesel-at">—</b></div>
+      <div class="lsec-row"><span>API Key</span><b id="lp-apikey" style="color:var(--muted)">—</b></div>
+      <div class="lsec-row" style="gap:8px">
+        <input id="api-key-input" type="password" placeholder="CONTROLROOM_API_KEY" style="flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);color:var(--text)" />
+        <button id="api-key-save" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer">Salvar</button>
+      </div>
     </div>
     <div class="lsec">
       <h4>Modo de Execução</h4>
@@ -372,6 +390,9 @@ body{
     <button class="dtab-toggle" onclick="toggleDrawer()" title="Colapsar">▼</button>
   </div>
   <div id="terminal"></div>
+  <div id="eventos" style="display:none"></div>
+  <div id="historico" style="display:none"></div>
+  <div id="logs" style="display:none"></div>
 </div>
 
 <!-- 4. CHIPS RÁPIDOS -->
@@ -394,12 +415,14 @@ body{
 <script>
 // ==================== CONFIG ====================
 // Worker URL: use relative path when served from same domain (Pages), or full URL for dev
-const API_URL=location.hostname==='localhost'?'http://localhost:8787':'https://agent-office-api.marcelo-rosas.workers.dev';
+// Always use the cloud Worker API (works from localhost AND Pages)
+const API_URL='https://agent-office-api.marcelo-rosas.workers.dev';
 const SECTORS=[
   {id:'comercial',    name:'Comercial',   color:'#4ade80',x:-5.5},
   {id:'negociacao',   name:'Negociação',  color:'#f59e0b',x:-2.2},
   {id:'financeiro',   name:'Financeiro',  color:'#60a5fa',x:1.1},
   {id:'risco',        name:'Risco',       color:'#f472b6',x:4.4},
+  {id:'marketing',    name:'Marketing',   color:'#22d3ee',x:6.8},
   {id:'coordenacao',  name:'Coordenação', color:'#a78bfa',x:0, z:-5.5},
 ];
 const AGENTS_OP=[
@@ -407,6 +430,7 @@ const AGENTS_OP=[
   {id:'fretebras-agent', name:'FreteBras',  emoji:'🚛',color:0xf59e0b,sector:'negociacao', dx:-2.2,dz:-1.5},
   {id:'financeiro-agent',name:'Financeiro', emoji:'💰',color:0x60a5fa,sector:'financeiro',  dx:1.1, dz:-1.5},
   {id:'motorista-agent', name:'Motorista',  emoji:'🏍',color:0xf472b6,sector:'risco',       dx:4.4, dz:-1.5},
+  {id:'marketing-agent', name:'Marketing',  emoji:'📈',color:0x22d3ee,sector:'marketing',   dx:6.8, dz:-1.5},
   {id:'brain-agent',     name:'Brain',      emoji:'🧠',color:0xa78bfa,sector:'coordenacao', dx:0,   dz:-5.5},
 ];
 const AGENTS_COUNCIL=[
@@ -432,6 +456,7 @@ let pillEls={};
 let meetingLines=[];
 let hologramSprite=null;
 let dynamicSceneObjects=[]; // desks, zones, agents — cleared on room switch
+let conversationHistory=[]; // enviado ao backend para contexto multi-turno
 
 function initAgents(list){
   agentState=list.map(a=>({
@@ -780,6 +805,7 @@ window.setMode=m=>{
 // Room switch
 window.switchRoom=r=>{
   room=r;
+  conversationHistory=[]; // evita misturar contexto entre salas operacional/conselho
   document.getElementById('btn-sala-op').className='seg-btn'+(r==='operacional'?' active':'');
   document.getElementById('btn-sala-co').className='seg-btn'+(r==='conselho'?' active':'');
   rebuildScene(r);
@@ -790,6 +816,14 @@ window.switchRoom=r=>{
 window.switchTab=btn=>{
   document.querySelectorAll('.dtab').forEach(t=>t.classList.remove('active'));
   btn.classList.add('active');
+  const tab=btn.getAttribute('data-tab');
+  ['terminal','eventos','historico','logs'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.display=(id===tab)?'block':'none';
+  });
+  if(tab==='eventos') loadEventos();
+  if(tab==='historico') loadHistorico();
+  if(tab==='logs') loadLogs();
 };
 window.toggleDrawer=()=>document.getElementById('drawer').classList.toggle('collapsed');
 
@@ -873,9 +907,67 @@ let apiConnected=false;
 let pollTimer=null;
 
 async function apiFetch(path,opts){
-  const res=await fetch(API_URL+path,opts);
+  const apiKey=getApiKey();
+  const headers=Object.assign({},(opts&&opts.headers)||{});
+  if(apiKey)headers['x-api-key']=apiKey;
+  const res=await fetch(API_URL+path,{...(opts||{}),headers});
   if(!res.ok)throw new Error(`API ${res.status}`);
   return res.json();
+}
+
+function getApiKey(){
+  return localStorage.getItem('controlroom_api_key')||'';
+}
+function setApiKey(k){
+  const v=(k||'').trim();
+  if(v) localStorage.setItem('controlroom_api_key',v);
+  else localStorage.removeItem('controlroom_api_key');
+  syncApiKeyUi();
+  return v;
+}
+function syncApiKeyUi(){
+  const v=getApiKey();
+  const badge=document.getElementById('lp-apikey');
+  const input=document.getElementById('api-key-input');
+  if(input && document.activeElement!==input) input.value=v;
+  if(badge){
+    badge.textContent=v?`SET (${Math.min(v.length,32)} chars)`:'—';
+    badge.style.color=v?'var(--success)':'var(--muted)';
+  }
+}
+
+function renderTaskboard(){
+  const tb=window.__taskboard;
+  if(!tb)return;
+  const last=tb.lastByAgent||{};
+  const agents=AGENTS_OP.map(a=>a.id);
+  const lines=[];
+  lines.push(`<div style="margin-top:12px;font-weight:900">Quadro de tasks</div>`);
+  lines.push(`<div style="display:grid;gap:8px;margin-top:8px">`);
+  for(const id of agents){
+    const meta=AGENTS_OP.find(a=>a.id===id);
+    const l=last[id];
+    const at=l?.at?new Date(l.at).toLocaleString():'—';
+    const st=l?.status||'—';
+    const prompt=l?.prompt?String(l.prompt).slice(0,80):'—';
+    const snippet=l?.content?String(l.content).slice(0,160).replace(/</g,'&lt;'):'Sem execuções recentes.';
+    lines.push(`
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <div style="font-weight:800">${meta?.emoji||'•'} ${meta?.name||id}</div>
+          <div style="color:var(--text-muted);font-size:11px">${at} · ${st}</div>
+        </div>
+        <div style="color:var(--text-muted);font-size:11px;margin-top:4px">Prompt: ${prompt.replace(/</g,'&lt;')}</div>
+        <div style="margin-top:6px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;color:var(--text-secondary);white-space:pre-wrap">${snippet}</div>
+      </div>
+    `);
+  }
+  lines.push(`</div>`);
+  const host=document.getElementById('taskboard-mounted')||document.createElement('div');
+  host.id='taskboard-mounted';
+  host.innerHTML=lines.join('');
+  const ov=document.getElementById('overview-text');
+  if(ov && !host.parentElement) ov.parentElement.appendChild(host);
 }
 
 async function pollAgents(){
@@ -890,6 +982,12 @@ async function pollAgents(){
       termLog('Conectado ao backend (REST)');
     }
     handleMsg({type:room==='conselho'?'council':'agents',data});
+    // P0/P1 data
+    try{
+      handleMsg({type:'metrics',data:await apiFetch('/api/metrics')});
+      window.__taskboard=await apiFetch('/api/taskboard');
+      renderTaskboard();
+    }catch(e){}
   }catch(e){
     if(apiConnected){
       apiConnected=false;
@@ -964,6 +1062,21 @@ function handleMsg(msg){
       updateRightPanel();updatePills();
       setTimeout(()=>{removeHologram();updateMeetingLines()},2000);break;
     case 'error':termLog(`ERRO: ${msg.error}`,'error');break;
+    case 'metrics':{
+      const d=msg.data?.petrobrasDiesel;
+      if(d){
+        const el=document.getElementById('lp-diesel');
+        const at=document.getElementById('lp-diesel-at');
+        const status=(d.status||'unknown').toLowerCase();
+        const label=status==='live'?'LIVE':status==='stale'?'FALLBACK':status==='empty'?'SEM DADOS':'—';
+        el.textContent=label;
+        el.style.color=(status==='live')?'var(--success)':(status==='stale')?'var(--warning)':(status==='empty')?'var(--danger)':'var(--muted)';
+        const fetched=d.fetchedAt?new Date(d.fetchedAt).toLocaleString():'—';
+        const age=(typeof d.ageHours==='number')?` (${d.ageHours}h)`:'';
+        at.textContent=fetched+age+(d.note?` · ${d.note}`:'');
+      }
+      break;
+    }
   }
 }
 
@@ -974,6 +1087,8 @@ window.sendPrompt=async()=>{
   if(!sel.length){termLog('Selecione agentes primeiro.','error');return}
   if(!apiConnected){termLog('Backend offline.','error');return}
   termLog(prompt,'user');createHologram(prompt);
+  conversationHistory.push({role:'user',content:prompt});
+  if(conversationHistory.length>40)conversationHistory=conversationHistory.slice(-40);
   sel.forEach((id,i)=>{
     const a=agentState.find(x=>x.id===id);if(a){
       a.status='running';
@@ -985,10 +1100,19 @@ window.sendPrompt=async()=>{
   updateRightPanel();updatePills();updateMeetingLines();
   input.value='';
   try{
+    const apiKey=getApiKey();
+    if(!apiKey){
+      termLog('Defina a CONTROLROOM_API_KEY (painel esquerdo) para executar reuniões.','error');
+      document.getElementById('api-key-input')?.focus();
+      throw new Error('Missing API key');
+    }
     const result=await apiFetch('/api/meeting',{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({agents:sel,prompt,mode,group:room})
+      headers:{
+        'Content-Type':'application/json',
+        ...(apiKey?{'x-api-key':apiKey}:{})
+      },
+      body:JSON.stringify({agents:sel,prompt,mode,group:room,history:conversationHistory})
     });
     // Show each agent response
     (result.responses||[]).forEach(r=>{
@@ -999,6 +1123,8 @@ window.sendPrompt=async()=>{
       }else{
         termLog(`<span class="tag">[${r.agent}]</span> ${r.content}`,cls);
       }
+      conversationHistory.push({role:'assistant',agentId:r.agent,content:r.content});
+      if(conversationHistory.length>40)conversationHistory=conversationHistory.slice(-40);
     });
     termLog('Reuniao concluida.','sys');
   }catch(e){
@@ -1034,10 +1160,246 @@ document.querySelectorAll('.overlay-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
     document.querySelectorAll('.overlay-btn').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
+    const kind=btn.getAttribute('data-ov');
+    if(kind) openOverlay(kind);
   });
 });
 
+function closeOverlay(){const p=document.getElementById('overlay-panel');if(p)p.style.display='none';}
+document.getElementById('ov-close')?.addEventListener('click',closeOverlay);
+
+function openOverlay(kind){
+  const panel=document.getElementById('overlay-panel');
+  const title=document.getElementById('ov-title');
+  const body=document.getElementById('ov-body');
+  if(!panel||!title||!body)return;
+  panel.style.display='block';
+  const titles={status:'Status',filas:'Filas',sla:'SLA',erros:'Erros'};
+  title.textContent=titles[kind]||'';
+  body.innerHTML=`<div style="color:var(--text-muted)">Carregando…</div>`;
+  if(kind==='status') loadStatus();
+  if(kind==='filas') loadFilas();
+  if(kind==='sla') loadSla();
+  if(kind==='erros') loadErros();
+}
+
+async function loadStatus(){
+  const body=document.getElementById('ov-body');
+  const [agents,metrics]=await Promise.all([apiFetch('/api/agents'),apiFetch('/api/metrics')]);
+  const running=agents.filter(a=>a.status==='running').length;
+  const waiting=agents.filter(a=>a.status==='waiting').length;
+  const errs=agents.filter(a=>a.status==='error').length;
+  body.innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Running</div><div style="font-weight:900;font-size:20px">${running}</div></div>
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Waiting</div><div style="font-weight:900;font-size:20px">${waiting}</div></div>
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Errors</div><div style="font-weight:900;font-size:20px">${errs}</div></div>
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Diesel</div><div style="font-weight:900;font-size:14px">${(metrics?.petrobrasDiesel?.status||'—').toUpperCase()}</div></div>
+    </div>`;
+}
+
+async function loadFilas(){
+  const body=document.getElementById('ov-body');
+  const q=await apiFetch('/api/queues');
+  const block=(title,obj)=>`
+    <div style="margin-top:10px">
+      <div style="font-weight:800">${title}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+        ${Object.entries(obj||{}).map(([k,v])=>`<span class="pill pill-muted" style="padding:6px 10px">${k}: <b>${v}</b></span>`).join('')}
+      </div>
+    </div>`;
+  body.innerHTML=`
+    <div style="color:var(--text-muted);font-size:12px">Contadores por status.</div>
+    ${block('workflow_events',q.workflow_events)}
+    ${block('approval_requests',q.approval_requests)}
+    ${block('notification_queue',q.notification_queue)}
+    ${block('driver_qualifications',q.driver_qualifications)}
+    ${block('payment_proofs',q.payment_proofs)}
+  `;
+}
+
+async function loadSla(){
+  const body=document.getElementById('ov-body');
+  const sla=await apiFetch('/api/sla');
+  body.innerHTML=`
+    <div style="color:var(--text-muted);font-size:12px">Idade média/máx de workflow_events pendentes/processing.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Pendentes</div><div style="font-weight:900;font-size:20px">${sla.workflow_events.pending_count}</div></div>
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Média (min)</div><div style="font-weight:900;font-size:20px">${sla.workflow_events.avg_age_min}</div></div>
+      <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)"><div style="color:var(--text-muted);font-size:11px">Máx (min)</div><div style="font-weight:900;font-size:20px">${sla.workflow_events.max_age_min}</div></div>
+    </div>`;
+}
+
+async function loadErros(){
+  const body=document.getElementById('ov-body');
+  const e=await apiFetch('/api/errors');
+  const render=(rows,titleFn,subFn)=>`
+    <div style="display:grid;gap:8px;margin-top:8px">
+      ${(rows||[]).slice(0,12).map(r=>`
+        <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)">
+          <div style="font-weight:800">${titleFn(r)}</div>
+          <div style="color:var(--text-muted);font-size:11px;margin-top:4px">${subFn(r)}</div>
+        </div>`).join('')}
+    </div>`;
+  body.innerHTML=`
+    <div style="font-weight:800">workflow_events (failed)</div>
+    ${render(e.workflow_failed,r=>`${r.event_type} · ${r.entity_type}`,r=>`${r.created_at} · ${r.error_message||'—'}`)}
+    <div style="font-weight:800;margin-top:14px">ai_usage_tracking (errors)</div>
+    ${render(e.ai_errors,r=>`${r.analysis_type} · ${r.model_used}`,r=>`${r.created_at} · ${r.error_message||r.status}`)}
+    <div style="font-weight:800;margin-top:14px">insurance_logs (errors)</div>
+    ${render(e.insurance_errors,r=>`${r.function_name} · ${r.status}`,r=>`${r.created_at} · ${(r.error_code||'')} ${(r.error_message||'')}`)}
+  `;
+}
+
+async function loadEventos(){
+  const el=document.getElementById('eventos');
+  el.innerHTML='<div style="color:var(--text-muted);padding:10px 14px">Carregando…</div>';
+  const e=await apiFetch('/api/events');
+  el.innerHTML=`
+    <div style="padding:10px 14px;font-weight:800">Eventos</div>
+    <div style="display:grid;gap:8px;padding:0 14px 12px">
+      ${(e.workflow_event_logs||[]).map(r=>`
+        <div style="padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)">
+          <div style="font-weight:800">${r.action} · ${r.agent}</div>
+          <div style="color:var(--text-muted);font-size:11px;margin-top:4px">${r.created_at} · event_id: ${r.event_id}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function loadHistorico(){
+  const el=document.getElementById('historico');
+  el.innerHTML='<div style="color:var(--text-muted);padding:10px 14px">Carregando…</div>';
+  const keys=await apiFetch('/api/logs');
+  el.innerHTML=`
+    <div style="padding:10px 14px;font-weight:800">Histórico (reuniões)</div>
+    <div style="display:grid;gap:8px;padding:0 14px 12px">
+      ${(keys||[]).map(k=>`
+        <button class="chip" style="justify-content:space-between" onclick="loadLogDetail('${String(k).replace(/'/g,'')}')">
+          <span>${k}</span><span style="opacity:.7">abrir</span>
+        </button>`).join('')}
+    </div>
+    <div id="historico-detail" style="padding:0 14px 14px"></div>`;
+}
+
+async function openReportPdf(pdfName){
+  const isLocal = location.hostname==='localhost' || location.hostname==='127.0.0.1';
+  if(isLocal){
+    window.open(`/reports/${encodeURIComponent(pdfName)}`,'_blank','noopener');
+    return;
+  }
+  const apiKey=getApiKey();
+  if(!apiKey){
+    termLog('Defina a CONTROLROOM_API_KEY para baixar PDFs em produção.','error');
+    document.getElementById('api-key-input')?.focus();
+    throw new Error('Missing API key');
+  }
+  const res=await fetch(API_URL + `/api/reports/${encodeURIComponent(pdfName)}`,{
+    method:'GET',
+    headers:{'x-api-key':apiKey},
+  });
+  if(!res.ok){
+    const txt=await res.text().catch(()=> '');
+    throw new Error(`PDF download failed (${res.status}): ${txt||res.statusText}`);
+  }
+  const blob=await res.blob();
+  const url=URL.createObjectURL(blob);
+  window.open(url,'_blank','noopener');
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+}
+window.loadLogDetail=async(id)=>{
+  const el=document.getElementById('historico-detail');
+  el.innerHTML='<div style="color:var(--text-muted)">Carregando…</div>';
+  const data=await apiFetch('/api/logs/'+encodeURIComponent(id));
+  const esc=s=>String(s||'').replace(/</g,'&lt;');
+  const pdfName='relatorio-diario-CR-2026-MAR-25.pdf';
+  const isLocal = location.hostname==='localhost' || location.hostname==='127.0.0.1';
+  const pdfHref = isLocal ? `/reports/${pdfName}` : null;
+
+  // Try to extract structured regulatory updates JSON from responses if present.
+  let regulatory=null;
+  for(const r of (data.responses||[])){
+    const txt=String(r.content||'');
+    const start=txt.indexOf('{');
+    if(start===-1) continue;
+    try{
+      const maybe=JSON.parse(txt.slice(start));
+      if(maybe && (maybe.regulatory_updates_data||maybe.analysisSummary)){
+        regulatory=maybe;
+        break;
+      }
+    }catch{}
+  }
+
+  const renderUpdates=()=>{
+    if(!regulatory) return '';
+    const items=regulatory.regulatory_updates_data||[];
+    const summary=regulatory.analysisSummary||{};
+    return `
+      <div style="margin-top:14px;font-weight:900">Atualizações regulatórias</div>
+      <div style="color:var(--text-muted);font-size:11px;margin-top:4px">Novas: <b>${summary.new_articles??items.length}</b> · Alta relevância (≥7): <b>${summary.high_relevance_count??'—'}</b></div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        ${items.map(it=>`
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+              <div style="font-weight:900">${esc(it.title)}</div>
+              <div style="white-space:nowrap" class="pill pill-muted"><b>${it.relevance_score??0}</b>/10</div>
+            </div>
+            <div style="color:var(--text-muted);font-size:11px;margin-top:4px">${esc(it.source_name||it.source||'')} ${it.published_at?('· '+new Date(it.published_at).toLocaleDateString()):''}</div>
+            <div style="margin-top:8px;color:var(--text-secondary)">${esc(it.summary)}</div>
+            <div style="margin-top:8px;color:var(--text-secondary)"><b>Ação requerida:</b> ${it.action_required?'SIM':'NÃO'}</div>
+            ${it.impact_areas?.length?`<div style="margin-top:6px;color:var(--text-secondary)"><b>Impactos:</b> ${(it.impact_areas||[]).map(esc).join(', ')}</div>`:''}
+            ${it.recommendation?`<div style="margin-top:6px;color:var(--text-secondary)"><b>Recomendação:</b> ${esc(it.recommendation)}</div>`:''}
+            ${it.url?`<div style="margin-top:8px"><a href="${esc(it.url)}" target="_blank" style="color:var(--accent-soft)">Fonte</a></div>`:''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  };
+
+  el.innerHTML=`
+    <div style="padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+        <div>
+          <div style="font-weight:900">${esc(data.id||id)}</div>
+          <div style="color:var(--text-muted);font-size:11px;margin-top:4px">${esc(data.timestamp||'')} · ${esc(data.group||'')} · ${esc(data.mode||'')}</div>
+        </div>
+        ${pdfHref
+          ? `<a class="chip" href="${pdfHref}" target="_blank" style="text-decoration:none">📄 Abrir PDF</a>`
+          : `<a class="chip" href="#" onclick="(async(e)=>{e.preventDefault(); try{ await openReportPdf('${pdfName.replace(/'/g,"\\'")}'); }catch(err){ termLog(String(err?.message||err),'error'); } })(event)" style="text-decoration:none">📄 Abrir PDF</a>`
+        }
+      </div>
+      <div style="margin-top:10px;color:var(--text-secondary)"><b>Prompt</b><br>${esc(data.prompt)}</div>
+      <div style="margin-top:12px;font-weight:900">Respostas</div>
+      <div style="display:grid;gap:10px;margin-top:10px">
+        ${(data.responses||[]).map(r=>`
+          <div style="padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(0,0,0,.12)">
+            <div style="font-weight:900">${esc(r.agent)} · ${esc(r.status)}</div>
+            <div style="margin-top:8px;color:var(--text-secondary);white-space:pre-wrap">${esc(r.content)}</div>
+          </div>
+        `).join('')}
+      </div>
+      ${renderUpdates()}
+    </div>
+  `;
+}
+
+async function loadLogs(){
+  const el=document.getElementById('logs');
+  el.innerHTML='<div style="color:var(--text-muted);padding:10px 14px">Carregando…</div>';
+  const e=await apiFetch('/api/errors');
+  el.innerHTML=`<div style="padding:10px 14px;font-weight:800">Logs (resumo)</div>
+    <div style="padding:0 14px 14px;color:var(--text-secondary)">
+      workflow_failed: <b>${(e.workflow_failed||[]).length}</b> · ai_errors: <b>${(e.ai_errors||[]).length}</b> · insurance_errors: <b>${(e.insurance_errors||[]).length}</b>
+    </div>`;
+}
+
 // ==================== INIT ====================
+document.getElementById('api-key-save')?.addEventListener('click',()=>{
+  const v=document.getElementById('api-key-input')?.value||'';
+  setApiKey(v);
+  termLog(getApiKey()?'API key salva.':'API key removida.','sys');
+});
+syncApiKeyUi();
 startPolling();animate();
 termLog('Control Room — Escritório Virtual v5.0');
 termLog('Tema: Dark Slate / High Clarity');
