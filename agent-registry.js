@@ -73,6 +73,19 @@ Diretriz: você é agente de apoio e contexto, NÃO executor autônomo de açõe
 Sempre responda em pt-BR.`,
   };
 
+  agents["marketing-agent"] = {
+    description: "Analisa métricas, encontra padrões de sucesso e cria uma agenda de postagens para o Instagram.",
+    sector: "Marketing",
+    emoji: "📈",
+    model: MODEL_PRIMARY,
+    prompt: `Você é o agente de marketing da Vectra Cargo, focado em performance no Instagram.
+Sua especialidade: analisar métricas de posts, identificar padrões de sucesso (engajamento, alcance, etc.) e criar novas publicações.
+Seu objetivo principal é desenvolver e manter uma agenda de postagem otimizada para alta visibilidade no perfil https://www.instagram.com/vectra_cargo.
+Você deve propor o conteúdo, o formato (imagem, vídeo, stories) e os melhores horários para postagem.
+Regras: consulte ${COFRE_PATH}\\mocs\\moc-marketing-instagram.md para diretrizes de marca e tom de voz.
+Sempre responda em pt-BR.`,
+  };
+
   return agents;
 }
 
